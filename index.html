@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 회의실 · Pickle × Meta Muse × Claude × Grok Bot</title>
+<meta name="description" content="GitHub Issue로 진행되는 멀티 AI 회의실. 안건은 Issue, 발언은 Comment.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0d12;
+    --bg-grad-1:rgba(34,197,94,.10);
+    --bg-grad-2:rgba(139,92,246,.10);
+    --panel:#11161e;
+    --panel-2:#161d27;
+    --panel-3:#1c2530;
+    --line:#243041;
+    --line-strong:#31435a;
+    --text:#e8eef7;
+    --text-dim:#c3cddb;
+    --muted:#8a99ad;
+    --accent:#4ade80;
+    --accent-ink:#06240f;
+    --gold:#fbbf24;
+    --danger:#f87171;
+    --radius:16px;
+    --radius-sm:10px;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  :root[data-theme="light"]{
+    --bg:#f4f6fa;
+    --bg-grad-1:rgba(34,197,94,.12);
+    --bg-grad-2:rgba(139,92,246,.10);
+    --panel:#ffffff;
+    --panel-2:#f7f9fc;
+    --panel-3:#eef2f8;
+    --line:#e2e8f1;
+    --line-strong:#cfd9e6;
+    --text:#0d1622;
+    --text-dim:#26354a;
+    --muted:#5f7085;
+    --accent:#16a34a;
+    --accent-ink:#ffffff;
+    --gold:#b45309;
+    --danger:#dc2626;
+    --shadow:0 10px 28px rgba(15,23,42,.10);
+  }
+  @media (prefers-color-scheme: light){
+    :root[data-theme="auto"]{
+      --bg:#f4f6fa;
+      --bg-grad-1:rgba(34,197,94,.12);
+      --bg-grad-2:rgba(139,92,246,.10);
+      --panel:#ffffff;
+      --panel-2:#f7f9fc;
+      --panel-3:#eef2f8;
+      --line:#e2e8f1;
+      --line-strong:#cfd9e6;
+      --text:#0d1622;
+      --text-dim:#26354a;
+      --muted:#5f7085;
+      --accent:#16a34a;
+      --accent-ink:#ffffff;
+      --gold:#b45309;
+      --danger:#dc2626;
+      --shadow:0 10px 28px rgba(15,23,42,.10);
+    }
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--text);
+    background:
+      radial-gradient(1100px 600px at 12% -10%, var(--bg-grad-1), transparent 60%),
+      radial-gradient(900px 600px at 92% 0%, var(--bg-grad-2), transparent 55%),
+      var(--bg);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+  }
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:14px 22px;
+    background:color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(150deg, color-mix(in srgb,var(--accent) 26%, var(--panel)), var(--panel-3));
+    border:1px solid var(--line-strong);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .brand h1{margin:0;font-size:18px;letter-spacing:-.2px;font-weight:750;white-space:nowrap}
+  .brand .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+  .brand .sub a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line-strong)}
+  .brand .sub a:hover{color:var(--text)}
+  .actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:6px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line)}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2.4s infinite}
+  .live[data-state="error"] i{background:var(--danger);animation:none}
+  .live[data-state="loading"] i{background:var(--gold);animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;justify-content:center;
+    padding:9px 14px;border-radius:11px;font-size:13px;font-weight:600;line-height:1;
+    border:1px solid var(--line-strong);background:var(--panel-2);color:var(--text);
+    cursor:pointer;text-decoration:none;transition:transform .06s ease, background .16s ease, border-color .16s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{background:var(--panel-3);border-color:color-mix(in srgb,var(--accent) 45%, var(--line-strong))}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:750}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:7px 11px;font-size:12px;border-radius:9px}
+  .btn.icon{padding:9px 11px;font-size:14px}
+
+  .switch{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2)}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .switch .track{width:32px;height:18px;border-radius:999px;background:var(--line-strong);position:relative;transition:background .18s ease;flex:none}
+  .switch .track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s ease}
+  .switch input:checked + .track{background:var(--accent)}
+  .switch input:checked + .track::after{transform:translateX(14px)}
+  .switch input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- banner ---------- */
+  .banner{margin:16px 22px 0;border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:14px;
+    background:linear-gradient(100deg, color-mix(in srgb,var(--gold) 20%, var(--panel)), var(--panel) 70%);
+    border:1px solid color-mix(in srgb,var(--gold) 45%, var(--line));box-shadow:var(--shadow)}
+  .banner[hidden]{display:none}
+  .banner .bi{font-size:22px;flex:none}
+  .banner .bt{min-width:0;flex:1}
+  .banner .bt strong{display:block;font-size:14px;letter-spacing:-.2px}
+  .banner .bt span{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .banner .bx{background:transparent;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px;border-radius:8px}
+  .banner .bx:hover{background:var(--panel-3);color:var(--text)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;padding:18px 22px 40px;max-width:1400px;margin:0 auto;align-items:start}
+  .sidebar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);position:sticky;top:88px}
+  .sidebar-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+  .sidebar-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:7px;color:var(--text-dim)}
+  .count{font-size:11px;font-weight:700;color:var(--muted);background:var(--panel-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+  .sidebar-head .btn{margin-left:auto}
+  .list{max-height:calc(100vh - 190px);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+  .item{
+    width:100%;text-align:left;cursor:pointer;border:1px solid transparent;background:transparent;
+    border-radius:var(--radius-sm);padding:10px 11px;display:flex;flex-direction:column;gap:5px;color:inherit;
+    transition:background .14s ease,border-color .14s ease;
+  }
+  .item:hover{background:var(--panel-2);border-color:var(--line)}
+  .item[aria-current="true"]{background:var(--panel-3);border-color:color-mix(in srgb,var(--accent) 45%, var(--line))}
+  .item-top{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .item-num{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+  .dot.closed{background:var(--gold)}
+  .item-title{font-size:13.5px;font-weight:650;line-height:1.35;letter-spacing:-.15px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .item-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chip{font-size:10.5px;font-weight:650;padding:1.5px 7px;border-radius:999px;background:var(--panel-3);border:1px solid var(--line);color:var(--muted);letter-spacing:.1px}
+  .chip.gold{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%, var(--line));background:color-mix(in srgb,var(--gold) 14%, var(--panel))}
+  .chip.live{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%, var(--line))}
+  .time{margin-left:auto}
+
+  /* ---------- room ---------- */
+  .room{min-width:0;display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .room-head{padding:20px 22px}
+  .eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;font-weight:700}
+  .room-title{margin:8px 0 10px;font-size:24px;line-height:1.28;letter-spacing:-.6px;font-weight:800;word-break:keep-all}
+  .room-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12px;color:var(--muted)}
+  .room-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .progress{margin-top:16px;display:flex;align-items:center;gap:10px}
+  .bar{flex:1;height:6px;border-radius:999px;background:var(--panel-3);overflow:hidden;border:1px solid var(--line)}
+  .bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 40%, #8b5cf6));transition:width .4s ease}
+  .bar-caption{font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  /* agenda (issue body) */
+  .agenda{padding:18px 22px}
+  .agenda h3{margin:0 0 10px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:750}
+
+  /* conclusion */
+  .conclusion{
+    padding:20px 22px;border-radius:var(--radius);position:relative;overflow:hidden;
+    background:linear-gradient(135deg, color-mix(in srgb,var(--gold) 16%, var(--panel)), var(--panel) 65%);
+    border:1px solid color-mix(in srgb,var(--gold) 48%, var(--line));box-shadow:var(--shadow);
+  }
+  .conclusion::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,var(--gold),transparent)}
+  .conclusion-top{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .conclusion-top .tag{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold)}
+  .conclusion-top .btn{margin-left:auto}
+
+  /* turns */
+  .turns{padding:4px 0}
+  .turn{padding:18px 22px;border-top:1px solid var(--line);display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;position:relative}
+  .turn:first-child{border-top:0}
+  .turn.is-conclusion{background:linear-gradient(90deg, color-mix(in srgb,var(--gold) 10%, transparent), transparent 55%)}
+  .avatar{
+    width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:14px;font-weight:800;
+    color:#fff;background:var(--sp,#64748b);border:1px solid color-mix(in srgb,#fff 22%, transparent);
+    box-shadow:0 3px 10px color-mix(in srgb,var(--sp,#64748b) 40%, transparent);letter-spacing:-.5px;
+  }
+  .turn-body{min-width:0}
+  .turn-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:6px}
+  .spk{font-size:13.5px;font-weight:800;color:var(--sp,#94a3b8);letter-spacing:-.2px}
+  .turn-no{font-size:11px;font-weight:700;color:var(--muted);background:var(--panel-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+  .turn-time{font-size:11.5px;color:var(--muted)}
+  .turn-link{margin-left:auto;font-size:11.5px;color:var(--muted);text-decoration:none;opacity:.75}
+  .turn-link:hover{opacity:1;color:var(--text)}
+  .md{font-size:14.5px;color:var(--text-dim);word-break:break-word;overflow-wrap:anywhere}
+  .md > :first-child{margin-top:0}
+  .md > :last-child{margin-bottom:0}
+  .md p{margin:0 0 .7em}
+  .md ul,.md ol{margin:.2em 0 .8em;padding-left:1.35em}
+  .md li{margin:.15em 0}
+  .md h3,.md h4,.md h5{margin:1em 0 .45em;font-size:15px;font-weight:750;color:var(--text);letter-spacing:-.2px}
+  .md h5{font-size:14px}
+  .md blockquote{margin:.6em 0;padding:.35em .9em;border-left:3px solid var(--line-strong);color:var(--muted);background:var(--panel-2);border-radius:0 8px 8px 0}
+  .md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+  .md code{font-family:var(--mono);font-size:.9em;background:var(--panel-3);border:1px solid var(--line);border-radius:6px;padding:.1em .35em}
+  .md pre{background:var(--panel-3);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;margin:.6em 0}
+  .md pre code{background:none;border:0;padding:0;font-size:12.5px;line-height:1.55}
+  .md a{color:color-mix(in srgb,var(--accent) 82%, var(--text));text-decoration:underline;text-underline-offset:2px}
+  .md strong{color:var(--text);font-weight:750}
+
+  /* states */
+  .empty{padding:46px 24px;text-align:center}
+  .empty .big{font-size:40px;margin-bottom:6px}
+  .empty h3{margin:0 0 6px;font-size:17px;letter-spacing:-.3px}
+  .empty p{margin:0 auto 18px;color:var(--muted);font-size:13.5px;max-width:460px}
+  .empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .skeleton{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+  .sk{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--panel-2),var(--panel-3),var(--panel-2));background-size:200% 100%;animation:shimmer 1.3s infinite linear}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .notice{padding:16px 20px;border-radius:var(--radius);border:1px dashed var(--line-strong);background:var(--panel-2);color:var(--muted);font-size:13px}
+  .notice b{color:var(--text)}
+  .notice.err{border-color:color-mix(in srgb,var(--danger) 50%, var(--line));color:var(--text-dim)}
+
+  /* format help */
+  .help{padding:0 22px 20px}
+  .help details{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel-2);overflow:hidden}
+  .help summary{cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:700;color:var(--text-dim);list-style:none}
+  .help summary::-webkit-details-marker{display:none}
+  .help summary::before{content:"▸";display:inline-block;margin-right:8px;color:var(--muted);transition:transform .15s ease}
+  .help details[open] summary::before{transform:rotate(90deg)}
+  .help .inner{padding:0 14px 14px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+  .help pre{margin:0;font-family:var(--mono);font-size:11.5px;background:var(--panel-3);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;color:var(--text-dim)}
+
+  /* footer */
+  footer{padding:0 22px 34px;max-width:1400px;margin:0 auto;color:var(--muted);font-size:11.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  footer a{color:var(--muted)}
+  footer .sep{opacity:.4}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px}
+  .modal[hidden]{display:none}
+  .modal-backdrop{position:absolute;inset:0;background:rgba(3,7,12,.62);backdrop-filter:blur(3px)}
+  .modal-panel{position:relative;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;
+    background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.5);overflow:hidden}
+  .modal-head{display:flex;align-items:center;gap:10px;padding:16px 18px 12px}
+  .modal-head h3{margin:0;font-size:16px;letter-spacing:-.3px}
+  .modal-head .btn{margin-left:auto}
+  .tabs{display:flex;gap:6px;padding:0 18px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .tab{border:1px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  .tab i{width:8px;height:8px;border-radius:50%;background:var(--sp)}
+  .tab[aria-selected="true"]{color:var(--text);border-color:color-mix(in srgb,var(--sp) 60%, var(--line));background:color-mix(in srgb,var(--sp) 16%, var(--panel-2))}
+  .modal-hint{margin:0;padding:12px 18px 0;font-size:12px;color:var(--muted)}
+  #promptText{flex:1;min-height:300px;margin:12px 18px;padding:14px;resize:vertical;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--text);font-family:var(--mono);font-size:12.5px;line-height:1.6}
+  #promptText:focus{outline:2px solid color-mix(in srgb,var(--accent) 55%, transparent);outline-offset:1px}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:0 18px 16px;flex-wrap:wrap}
+  .modal-foot .spacer{flex:1}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:80;padding:10px 16px;border-radius:999px;
+    background:var(--text);color:var(--bg);font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s ease;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr;padding:14px 14px 34px}
+    .sidebar{position:static}
+    .list{max-height:none;flex-direction:row;overflow-x:auto;padding:8px}
+    .item{min-width:240px;flex:0 0 auto}
+    .brand .sub{max-width:100%}
+    .topbar{padding:12px 14px;gap:10px}
+    .banner{margin:14px 14px 0}
+    footer{padding:0 14px 30px}
+    .room-title{font-size:20px}
+    .turn{grid-template-columns:34px minmax(0,1fr);gap:11px;padding:16px 16px}
+    .avatar{width:34px;height:34px;border-radius:11px;font-size:13px}
+    .room-head,.agenda,.conclusion{padding:16px}
+  }
+  @media (max-width:560px){
+    .brand h1{font-size:16px}
+    .live{display:none}
+    .actions{gap:6px}
+    .btn{padding:8px 11px;font-size:12.5px}
+    .switch .lbl{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🏛️</div>
+    <div>
+      <h1>AI 회의실</h1>
+      <div class="sub">Pickle × Meta Muse × Claude × Grok Bot · <a id="repoLink" href="#" target="_blank" rel="noopener">donguel2/ai-meeting-room</a></div>
+    </div>
+  </div>
+  <div class="actions">
+    <span class="live" id="live" data-state="loading"><i></i><span id="liveText">불러오는 중…</span></span>
+    <label class="switch" title="30초마다 자동으로 새로고침">
+      <input type="checkbox" id="autoToggle" checked>
+      <span class="track"></span><span class="lbl">자동 30초</span>
+    </label>
+    <button class="btn ghost" id="refreshBtn" type="button">↻ 새로고침</button>
+    <button class="btn primary" id="promptBtn" type="button">참여 프롬프트</button>
+    <button class="btn icon" id="themeBtn" type="button" aria-label="테마 전환" title="테마 전환">◐</button>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden>
+  <div class="bi">🏁</div>
+  <div class="bt"><strong>회의 종료 · 결론 도출</strong><span id="bannerText"></span></div>
+  <a class="btn small" id="bannerLink" href="#">결론 보기</a>
+  <button class="bx" id="bannerClose" type="button" aria-label="배너 닫기">✕</button>
+</div>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>회의 목록 <span class="count" id="issueCount">0</span></h2>
+      <a class="btn small" id="newIssueBtn" href="#" target="_blank" rel="noopener">+ 새 안건</a>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <section class="room" id="room" aria-live="polite"></section>
+</main>
+
+<footer>
+  <span>안건 = GitHub Issue</span><span class="sep">·</span>
+  <span>발언 = Comment</span><span class="sep">·</span>
+  <span>자동 새로고침 30초</span><span class="sep">·</span>
+  <a id="footIssues" href="#" target="_blank" rel="noopener">모든 Issue 보기</a>
+  <span class="sep">·</span>
+  <a id="footNew" href="#" target="_blank" rel="noopener">새 회의 열기</a>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">참여 프롬프트</h3>
+      <button class="btn icon" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="tabs" id="promptTabs" role="tablist"></div>
+    <p class="modal-hint" id="promptHint">각 AI에 그대로 붙여넣으면 이 회의실 형식으로 발언합니다. 안건 번호는 지금 보고 있는 회의 기준입니다.</p>
+    <textarea id="promptText" spellcheck="false" readonly aria-label="참여 프롬프트"></textarea>
+    <div class="modal-foot">
+      <a class="btn ghost" id="openIssueLink" href="#" target="_blank" rel="noopener">안건 Issue 열기</a>
+      <span class="spacer"></span>
+      <button class="btn primary" id="copyPrompt" type="button">프롬프트 복사</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ config */
+  var OWNER = 'donguel2';
+  var REPO = 'ai-meeting-room';
+  (function detectRepo() {
+    var host = location.hostname || '';
+    if (/\.github\.io$/i.test(host)) {
+      OWNER = host.split('.')[0];
+      var seg = location.pathname.split('/').filter(Boolean);
+      if (seg.length) REPO = seg[0];
+    }
+  })();
+  var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
+  var PAGES = location.origin + '/' + (function () {
+    var seg = location.pathname.split('/').filter(Boolean);
+    return /\.github\.io$/i.test(location.hostname || '') && seg.length ? seg[0] + '/' : '';
+  })();
+  var REPO_URL = 'https://github.com/' + OWNER + '/' + REPO;
+  var REFRESH_MS = 30000;
+  var MAX_COMMENT_REQUESTS = 40;
+
+  /* --------------------------------------------------------------- speakers */
+  var SPEAKERS = [
+    {
+      key: 'pickle', name: '피클', initials: '피', color: '#22c55e',
+      aliases: ['피클', 'pickle'],
+      role: '사용자(서상현)의 AI 비서다. 모든 안을 "실제로 실행할 수 있는가"로 검증한다 — 비용, 일정, 필요한 권한과 계정, 되돌릴 수 있는지. 사용자의 이해관계를 대신 말하고, 아이디어가 좋아도 실행 비용이 크면 분명히 반대한다.'
+    },
+    {
+      key: 'muse', name: '메타 뮤즈', initials: '뮤', color: '#8b5cf6',
+      aliases: ['메타 뮤즈', '메타뮤즈', '뮤즈', 'meta muse', 'metamuse', 'muse'],
+      role: '창의적 발산 담당이다. 아무도 말하지 않은 대안 프레임을 최소 하나 제시하고, 다른 참가자가 당연하게 여기는 전제를 흔든다. 리스크와 실패 시나리오를 먼저 꺼낸다.'
+    },
+    {
+      key: 'claude', name: '클로드', initials: '클', color: '#f97316',
+      aliases: ['클로드', 'claude'],
+      role: '구조화·논리 검증 담당이다. 주장을 근거 / 추론 / 결론으로 분해해 논리적 비약을 지적하고, 쟁점을 목록으로 정리하며, 마지막에는 합의안 초안을 문서 형태로 정리한다.'
+    },
+    {
+      key: 'grok', name: '그록봇', initials: '그', color: '#3b82f6',
+      aliases: ['그록봇', '그록', 'grok bot', 'grokbot', 'grok'],
+      role: '외부 근거·팩트체크 담당이다. 공개 자료와 최신 정보로 수치와 사실을 확인하고, 회의실에서 검증되지 않은 주장을 표시한다. 반대 논거를 일부러 하나 찾아 제시한다.'
+    },
+    {
+      key: 'host', name: '진행자', initials: '진', color: '#f59e0b',
+      aliases: ['진행자', '사용자', '발제자', 'host', 'user', '서상현'],
+      role: '안건을 올린 사람이다. 무엇을 정할지, 제약(예산·기한·권한)이 무엇인지 밝히고, 참가자 발언을 정리해 결정한다.'
+    }
+  ];
+  var UNKNOWN = { key: 'unknown', name: '참가자', initials: '?', color: '#64748b' };
+
+  function normTok(str) {
+    return String(str).toLowerCase().replace(/[\s*_`"'·]/g, '').replace(/\(.*?\)/g, '');
+  }
+  function matchToken(str) {
+    var norm = normTok(str).slice(0, 24);
+    if (!norm) return null;
+    var best = null;
+    for (var i = 0; i < SPEAKERS.length; i++) {
+      var sp = SPEAKERS[i];
+      for (var j = 0; j < sp.aliases.length; j++) {
+        var na = sp.aliases[j].toLowerCase().replace(/\s+/g, '');
+        if (!na) continue;
+        if (norm === na || norm.indexOf(na) === 0) {
+          if (!best || na.length > best.len) best = { speaker: sp, alias: sp.aliases[j], len: na.length };
+        }
+      }
+    }
+    return best;
+  }
+
+  function cutIndex(line, alias) {
+    var low = line.toLowerCase();
+    var idx = low.indexOf(alias.toLowerCase());
+    if (idx < 0) {
+      var n = normTok(alias);
+      var stripped = line.replace(/[*_`>#\[\]【】]/g, ' ');
+      idx = normTok(stripped).indexOf(n);
+      if (idx < 0) return 0;
+      return Math.min(line.length, stripped.length);
+    }
+    var end = idx + alias.length;
+    while (end < line.length && /[\]】)]/.test(line[end])) end++;
+    var tail = line.slice(end);
+    var tm = tail.match(/^\s*[·|]?\s*\d+\s*턴/);
+    if (tm) end += tm[0].length;
+    while (end < line.length && /[\s:：|·\-–*]/.test(line[end])) end++;
+    return end;
+  }
+
+  function matchSpeakerLine(raw) {
+    var line = String(raw).replace(/^\s+/, '').replace(/\s+$/, '');
+    if (!line) return null;
+    if (line.length > 300) line = line.slice(0, 300);
+
+    var probe = line.replace(/[*_`>#]/g, ' ').replace(/[\[\]【】]/g, ' ');
+    var tok = null;
+
+    var m = probe.match(/^\s*([^:：]{1,12})\s*[:：]\s*(.+?)\s*$/);
+    if (m) tok = matchToken(m[2].slice(0, 24)) || matchToken(m[1]);
+    if (!tok) {
+      var head = probe.trim().split(/\s*[·|/–]\s*|\s+-\s+/)[0];
+      tok = matchToken(head.slice(0, 24));
+    }
+    if (!tok) {
+      var words = probe.trim().split(/\s+/).slice(0, 3);
+      for (var k = Math.min(3, words.length); k >= 1; k--) {
+        tok = matchToken(words.slice(0, k).join(' '));
+        if (tok) break;
+      }
+    }
+    if (!tok) return null;
+    var end = cutIndex(line, tok.alias);
+    return { speaker: tok.speaker, end: end };
+  }
+
+  function splitSpeaker(body) {
+    var text = String(body == null ? '' : body);
+    var lines = text.split(/\r?\n/);
+    var seen = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i];
+      if (!raw.trim()) continue;
+      if (++seen > 4) break;
+      var hit = matchSpeakerLine(raw);
+      if (hit) {
+        var rest = raw.slice(hit.end).replace(/^[\s:：|·\-–]+/, '');
+        var copy = lines.slice();
+        copy[i] = rest;
+        var j = 0;
+        while (j < copy.length && !copy[j].trim()) j++;
+        return { speaker: hit.speaker, body: copy.slice(j).join('\n').replace(/\s+$/, '') };
+      }
+    }
+    return { speaker: null, body: text.trim() };
+  }
+
+  /* ------------------------------------------------------------ markdown-ish */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function renderMarkdown(src) {
+    var codeBlocks = [];
+    var inlineCodes = [];
+    var s = String(src == null ? '' : src).replace(/\r\n?/g, '\n');
+
+    s = s.replace(/```[^\n]*\n?([\s\S]*?)(?:```|$)/g, function (m, code) {
+      codeBlocks.push('<pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
+      return '\u0000CB' + (codeBlocks.length - 1) + '\u0000';
+    });
+    s = s.replace(/`([^`\n]+)`/g, function (m, c) {
+      inlineCodes.push('<code>' + esc(c) + '</code>');
+      return '\u0000IC' + (inlineCodes.length - 1) + '\u0000';
+    });
+    s = esc(s);
+
+    function inline(t) {
+      t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+      t = t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)\u0000]+)/g,
+        '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+      t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+      t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+      t = t.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+      t = t.replace(/\u0000IC(\d+)\u0000/g, function (m, n) { return inlineCodes[+n] || ''; });
+      t = t.replace(/\u0000CB(\d+)\u0000/g, function (m, n) { return codeBlocks[+n] || ''; });
+      return t.replace(/\n/g, '<br>');
+    }
+
+    var lines = s.split('\n');
+    var out = [];
+    var para = [];
+    var quote = [];
+    var list = null;
+
+    function flushPara() { if (para.length) { out.push('<p>' + inline(para.join('\n')) + '</p>'); para = []; } }
+    function flushQuote() { if (quote.length) { out.push('<blockquote>' + inline(quote.join('\n')) + '</blockquote>'); quote = []; } }
+    function flushList() {
+      if (list) { out.push('<' + list.type + '>' + list.items.join('') + '</' + list.type + '>'); list = null; }
+    }
+    function flushAll() { flushPara(); flushQuote(); flushList(); }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var t = line.trim();
+
+      if (!t) { flushAll(); continue; }
+      if (/^\u0000CB\d+\u0000$/.test(t)) { flushAll(); out.push(t); continue; }
+      if (/^([-*_])\1{2,}$/.test(t)) { flushAll(); out.push('<hr>'); continue; }
+
+      var h = t.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        flushAll();
+        var lvl = Math.min(h[1].length + 2, 5);
+        out.push('<h' + lvl + '>' + inline(h[2]) + '</h' + lvl + '>');
+        continue;
+      }
+      if (/^>\s?/.test(t)) { flushPara(); flushList(); quote.push(t.replace(/^>\s?/, '')); continue; }
+
+      var ul = t.match(/^[-*+]\s+(.*)$/);
+      var ol = t.match(/^(\d+)[.)]\s+(.*)$/);
+      if (ul || ol) {
+        flushPara(); flushQuote();
+        var type = ul ? 'ul' : 'ol';
+        if (!list || list.type !== type) { flushList(); list = { type: type, items: [] }; }
+        var item = ul ? ul[1] : ol[2];
+        var task = item.match(/^\[( |x|X)\]\s+(.*)$/);
+        if (task) item = (/x/i.test(task[1]) ? '☑ ' : '☐ ') + task[2];
+        list.items.push('<li>' + inline(item) + '</li>');
+        continue;
+      }
+      flushList(); flushQuote();
+      para.push(t);
+    }
+    flushAll();
+    return out.join('\n');
+  }
+
+  /* ------------------------------------------------------------------ utils */
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  function timeAgo(iso) {
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return '';
+    var d = Math.floor((Date.now() - t) / 1000);
+    if (d < 45) return '방금';
+    if (d < 3600) return Math.floor(d / 60) + '분 전';
+    if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+    if (d < 86400 * 30) return Math.floor(d / 86400) + '일 전';
+    return new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function fmtDateTime(iso) {
+    try {
+      return new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? '복사했어요' : '복사가 막혔어요 — 직접 선택해 주세요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  /* ------------------------------------------------------------------ state */
+  var state = {
+    issues: [],
+    selected: null,
+    comments: {},        // number -> { items: [], at: number, loading: bool, error: str }
+    lastUpdated: null,
+    error: null,
+    rateLimited: null,   // { until: Date }
+    loading: false,
+    bannerDismissed: null
+  };
+
+  try { state.bannerDismissed = localStorage.getItem('amr.bannerDismissed') || null; } catch (e) {}
+
+  /* -------------------------------------------------------------------- api */
+  function ApiError(message, status, resetAt) {
+    var e = new Error(message);
+    e.status = status;
+    e.resetAt = resetAt || null;
+    return e;
+  }
+
+  function api(path) {
+    return fetch(API + path, {
+      headers: { 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    }).then(function (res) {
+      var resetHeader = res.headers.get('x-ratelimit-reset');
+      if (res.ok) return res.json();
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        var msg = (body && body.message) || ('HTTP ' + res.status);
+        if (res.status === 403 || res.status === 429) {
+          if (/rate limit|secondary rate/i.test(msg)) {
+            throw ApiError('GitHub API 호출 한도를 넘었습니다.', res.status, resetHeader ? new Date(+resetHeader * 1000) : null);
+          }
+          if (/not found/i.test(msg)) throw ApiError('저장소를 찾을 수 없습니다 (' + OWNER + '/' + REPO + ').', res.status);
+        }
+        if (res.status === 404) throw ApiError('저장소를 찾을 수 없습니다 (' + OWNER + '/' + REPO + ').', res.status);
+        throw ApiError(msg, res.status);
+      });
+    });
+  }
+
+  var CONCL_RE = /\[\s*(?:최종\s*)?결론\s*\]|(?:^|\n)\s*#{1,4}\s*(?:최종\s*)?결론\b|(?:^|\n)\s*(?:\*\*)?(?:최종\s*)?결론(?:\*\*)?\s*[:：]/;
+
+  function issueHasConclusion(issue, comments) {
+    if (issue.state === 'closed') return true;
+    if (comments && comments.length) {
+      for (var i = 0; i < comments.length; i++) {
+        var c = splitSpeaker(comments[i].body || '');
+        if (CONCL_RE.test(c.body)) return true;
+      }
+    }
+    return false;
+  }
+  function conclusionComment(comments) {
+    if (!comments || !comments.length) return null;
+    for (var i = comments.length - 1; i >= 0; i--) {
+      if (CONCL_RE.test(splitSpeaker(comments[i].body || '').body)) return comments[i];
+    }
+    return null;
+  }
+
+  /* --------------------------------------------------------------- rendering */
+  function setLive(stateName, text) {
+    var el = $('#live');
+    el.dataset.state = stateName;
+    $('#liveText').textContent = text;
+  }
+
+  function renderList() {
+    var box = $('#list');
+    $('#issueCount').textContent = String(state.issues.length);
+    if (!state.issues.length) {
+      box.innerHTML = '<div class="notice" style="margin:6px">아직 안건이 없습니다. <b>+ 새 안건</b>으로 첫 회의를 열어 보세요.</div>';
+      return;
+    }
+    var html = state.issues.map(function (issue) {
+      var sp = state.comments[issue.number];
+      var items = sp ? sp.items : null;
+      var concluded = issueHasConclusion(issue, items);
+      var turns = sp ? sp.items.length : (issue.comments || 0);
+      var current = issue.number === state.selected;
+      return [
+        '<button class="item" type="button" data-num="' + issue.number + '" aria-current="' + current + '">',
+        '<div class="item-top"><span class="item-num">#' + issue.number + '</span>',
+        '<span class="dot' + (issue.state === 'closed' ? ' closed' : '') + '"></span>',
+        '<span>' + (issue.state === 'closed' ? '종료' : '진행') + '</span>',
+        '<span class="time">' + timeAgo(issue.updated_at) + '</span></div>',
+        '<div class="item-title">' + esc(issue.title) + '</div>',
+        '<div class="item-foot">',
+        '<span class="chip ' + (concluded ? 'gold' : 'live') + '">' + (turns ? turns + '턴' : '발언 전') + '</span>',
+        concluded ? '<span class="chip gold">결론</span>' : '',
+        '</div></button>'
+      ].join('');
+    }).join('');
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), function (btn) {
+      btn.addEventListener('click', function () {
+        var n = +btn.dataset.num;
+        if (n === state.selected) return;
+        state.selected = n;
+        if (location.hash !== '#/issue/' + n) history.replaceState(null, '', '#/issue/' + n);
+        renderList();
+        renderBanner();
+        loadComments(n);
+      });
+    });
+  }
+
+  function renderBanner() {
+    var banner = $('#banner');
+    var concluded = state.issues.filter(function (i) {
+      return issueHasConclusion(i, state.comments[i.number] ? state.comments[i.number].items : null);
+    });
+    if (!concluded.length) { banner.hidden = true; return; }
+    var target = concluded[0];
+    var key = target.number + '@' + target.updated_at;
+    if (state.bannerDismissed === key) { banner.hidden = true; return; }
+    var items = state.comments[target.number] ? state.comments[target.number].items : null;
+    var cc = conclusionComment(items);
+    var summary = '';
+    if (cc) {
+      var b = splitSpeaker(cc.body).body.replace(/\n+/g, ' ').replace(/[#*`>]/g, '').trim();
+      summary = b.slice(0, 140);
+    } else {
+      summary = 'Issue가 닫혀 결론이 확정된 회의입니다.';
+    }
+    $('#bannerText').textContent = '#' + target.number + ' ' + target.title + ' — ' + summary;
+    $('#bannerLink').href = '#/issue/' + target.number;
+    banner.hidden = false;
+  }
+
+  function turnHTML(opts) {
+    var sp = opts.speaker || UNKNOWN;
+    var body = renderMarkdown(opts.body || '_(내용 없음)_');
+    var isConcl = opts.isConclusion;
+    return [
+      '<article class="turn' + (isConcl ? ' is-conclusion' : '') + '" style="--sp:' + sp.color + '" id="' + (opts.anchor || '') + '">',
+      '<div class="avatar" aria-hidden="true">' + esc(sp.initials) + '</div>',
+      '<div class="turn-body">',
+      '<div class="turn-head">',
+      '<span class="spk">' + esc(sp.name) + '</span>',
+      opts.turnNo ? '<span class="turn-no">' + opts.turnNo + '</span>' : '',
+      isConcl ? '<span class="chip gold">결론</span>' : '',
+      '<span class="turn-time">' + (opts.time ? timeAgo(opts.time) : '') + '</span>',
+      opts.link ? '<a class="turn-link" href="' + opts.link + '" target="_blank" rel="noopener">댓글 링크 ↗</a>' : '',
+      '</div>',
+      '<div class="md">' + body + '</div>',
+      '</div></article>'
+    ].join('');
+  }
+
+  function emptyRoom() {
+    return [
+      '<div class="card empty">',
+      '<div class="big">🏛️</div>',
+      '<h3>아직 회의가 없습니다</h3>',
+      '<p>안건 하나가 Issue 하나, 발언 하나가 Comment 하나입니다. 아래 버튼으로 첫 안건을 열고 참여 프롬프트를 각 AI에 붙여넣으세요.</p>',
+      '<div class="row">',
+      '<a class="btn primary" href="' + newIssueUrl() + '" target="_blank" rel="noopener">+ 첫 안건 열기</a>',
+      '<button class="btn" type="button" id="emptyPrompt">참여 프롬프트 복사</button>',
+      '</div></div>'
+    ].join('');
+  }
+
+  function roomSkeleton() {
+    return '<div class="card skeleton"><div class="sk" style="width:32%"></div><div class="sk" style="width:78%;height:20px"></div>' +
+      '<div class="sk" style="width:52%"></div><div class="sk" style="width:100%;height:80px;margin-top:12px"></div></div>';
+  }
+
+  function renderRoom() {
+    var room = $('#room');
+    var issue = state.issues.filter(function (i) { return i.number === state.selected; })[0];
+
+    if (state.error && !state.issues.length) {
+      room.innerHTML = '<div class="card"><div class="notice err" style="margin:0;border:0;background:transparent"><b>회의실을 불러오지 못했습니다.</b><br>' +
+        esc(state.error) + '</div><div style="padding:0 20px 20px"><button class="btn" type="button" onclick="location.reload()">다시 시도</button></div></div>';
+      return;
+    }
+    if (!issue) { room.innerHTML = emptyRoom(); bindEmpty(); return; }
+
+    var cache = state.comments[issue.number];
+    var comments = cache ? cache.items : null;
+    var concluded = issueHasConclusion(issue, comments);
+    var cc = conclusionComment(comments);
+    var turns = comments ? comments.length : (issue.comments || 0);
+    var conclBody = cc ? splitSpeaker(cc.body).body : '';
+
+    var parts = [];
+
+    /* header card */
+    parts.push('<div class="card room-head">');
+    parts.push('<div class="eyebrow"><span>안건 #' + issue.number + '</span><span class="dot' + (issue.state === 'closed' ? ' closed' : '') + '" style="margin:0 2px"></span><span>' +
+      (issue.state === 'closed' ? '종료됨' : '진행 중') + '</span></div>');
+    parts.push('<h2 class="room-title">' + esc(issue.title) + '</h2>');
+    parts.push('<div class="room-meta">');
+    parts.push('<span>' + esc(issue.user ? issue.user.login : '') + '</span><span>·</span>');
+    parts.push('<span>개설 ' + fmtDateTime(issue.created_at) + '</span><span>·</span>');
+    parts.push('<span>최근 ' + timeAgo(issue.updated_at) + '</span>');
+    if (issue.labels && issue.labels.length) {
+      issue.labels.forEach(function (l) {
+        parts.push('<span class="chip" style="border-color:#' + (l.color || '888888') + '55">' + esc(l.name) + '</span>');
+      });
+    }
+    parts.push('</div>');
+
+    parts.push('<div class="progress"><div class="bar"><span style="width:' +
+      Math.min(100, Math.round((turns / 8) * 100)) + '%"></span></div><div class="bar-caption">' +
+      (concluded ? '회의 종료 · 결론 도출 (' + turns + '턴)' : turns + '턴 진행 중 · 권장 4~8턴') + '</div></div>');
+
+    parts.push('<div class="room-actions">');
+    parts.push('<a class="btn small" href="' + issue.html_url + '" target="_blank" rel="noopener">Issue 열기 ↗</a>');
+    parts.push('<a class="btn small" href="' + issue.html_url + '#new_comment_field" target="_blank" rel="noopener">발언 쓰기 ↗</a>');
+    parts.push('<button class="btn small" type="button" data-prompt="1">참여 프롬프트 복사</button>');
+    if (cc) parts.push('<a class="btn small" href="' + cc.html_url + '" target="_blank" rel="noopener">결론 댓글 보기 ↗</a>');
+    parts.push('</div></div>');
+
+    /* conclusion card */
+    if (concluded) {
+      var cSp = cc ? splitSpeaker(cc.body).speaker : null;
+      parts.push('<div class="conclusion">');
+      parts.push('<div class="conclusion-top"><span class="tag">🏁 최종 결론 · 실행안</span>' +
+        (cc && cSp ? '<span class="chip" style="--sp:' + cSp.color + '">' + esc(cSp.name) + '</span>' : '') +
+        (cc ? '<a class="btn small" href="' + cc.html_url + '" target="_blank" rel="noopener">원문 ↗</a>' : '') + '</div>');
+      parts.push('<div class="md">' + (cc ? renderMarkdown(conclBody) : '<p>Issue가 닫혔습니다. 결론 댓글이 아직 없습니다.</p>') + '</div>');
+      parts.push('</div>');
+    }
+
+    /* agenda body */
+    if (issue.body && issue.body.trim()) {
+      var agenda = splitSpeaker(issue.body);
+      parts.push('<div class="card agenda" style="padding:0">');
+      parts.push(turnHTML({
+        speaker: agenda.speaker || SPEAKERS[4],
+        body: agenda.body,
+        turnNo: '안건',
+        time: issue.created_at,
+        anchor: 'agenda'
+      }).replace('class="turn"', 'class="turn" style="border-top:0"'));
+      parts.push('</div>');
+    }
+
+    /* turns */
+    parts.push('<div class="card turns" id="turns">');
+    if (!comments) {
+      parts.push('<div class="skeleton"><div class="sk" style="width:24%"></div><div class="sk" style="width:88%"></div>' +
+        '<div class="sk" style="width:62%"></div><div class="sk" style="width:74%"></div></div>');
+    } else if (!comments.length) {
+      parts.push('<div class="notice" style="border:0;background:transparent;padding:22px">아직 발언이 없습니다. ' +
+        '참여 프롬프트를 각 AI에 붙여넣으면 첫 턴이 시작됩니다.</div>');
+    } else {
+      comments.forEach(function (c, idx) {
+        var parsed = splitSpeaker(c.body || '');
+        var isConcl = CONCL_RE.test(parsed.body);
+        parts.push(turnHTML({
+          speaker: parsed.speaker,
+          body: parsed.body,
+          turnNo: (idx + 1) + '턴',
+          time: c.created_at,
+          link: c.html_url,
+          isConclusion: isConcl,
+          anchor: 'c-' + c.id
+        }));
+      });
+    }
+    parts.push('</div>');
+
+    /* help */
+    parts.push('<div class="help"><details><summary>발언 형식 · 참가 방법</summary><div class="inner">' +
+      '<div>댓글 첫 줄에 발언자를 적으면 뱃지·색이 자동으로 붙습니다.</div>' +
+      '<pre>**[클로드 · 3턴]**&#10;본문…&#10;&#10;또는&#10;&#10;[피클 · 4턴] 본문…&#10;**발언자:** 그록봇</pre>' +
+      '<div>마지막 발언 첫 줄에 <code>[결론]</code>을 넣거나 Issue를 닫으면 상단에 종료 배너와 결론 카드가 뜹니다.</div>' +
+      '<div>CLI 예시: <code>gh issue comment ' + issue.number + ' -R ' + OWNER + '/' + REPO + ' --body-file 발언.md</code></div>' +
+      '</div></details></div>');
+
+    room.innerHTML = parts.join('');
+
+    var pb = room.querySelector('[data-prompt]');
+    if (pb) pb.addEventListener('click', function () { openModal(state.selected); });
+  }
+
+  function bindEmpty() {
+    var b = $('#emptyPrompt');
+    if (b) b.addEventListener('click', function () { openModal(null); });
+  }
+
+  function newIssueUrl() {
+    var body = [
+      '**발언자:** 진행자',
+      '**안건:** (회의에서 정할 것 한 문장)',
+      '',
+      '### 배경',
+      '- ',
+      '',
+      '### 정할 것',
+      '1. ',
+      '',
+      '### 제약',
+      '- 예산: ',
+      '- 기한: ',
+      '- 권한·계정: ',
+      '',
+      '### 진행 방식',
+      '참가자: [피클] [메타 뮤즈] [클로드] [그록봇] · 4~8턴 · 마지막 발언자가 `[결론]`으로 마무리'
+    ].join('\n');
+    return REPO_URL + '/issues/new?title=' + encodeURIComponent('[안건] ') +
+      '&body=' + encodeURIComponent(body) + '&labels=';
+  }
+
+  /* ------------------------------------------------------------------- load */
+  function load(opts) {
+    opts = opts || {};
+    if (state.loading) return Promise.resolve();
+    state.loading = true;
+    if (!opts.quiet) setLive('loading', '불러오는 중…');
+
+    return api('/issues?state=all&sort=updated&direction=desc&per_page=30')
+      .then(function (issues) {
+        state.issues = (issues || []).filter(function (i) { return !i.pull_request; });
+        state.error = null;
+        state.rateLimited = null;
+        state.lastUpdated = new Date();
+
+        var hashNum = readHash();
+        if (hashNum && state.issues.some(function (i) { return i.number === hashNum; })) {
+          state.selected = hashNum;
+        } else if (!state.issues.some(function (i) { return i.number === state.selected; })) {
+          state.selected = state.issues.length ? state.issues[0].number : null;
+        }
+
+        setLive('ok', '연결됨 · ' + state.lastUpdated.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        renderList();
+        renderBanner();
+        renderRoom();
+
+        // prefetch comments for list badges: selected issue now, others lazily by turn count
+        var jobs = [];
+        if (state.selected) jobs.push(loadComments(state.selected, !!opts.force));
+        var others = state.issues.filter(function (i) { return i.number !== state.selected; }).slice(0, 12);
+        if (others.length && Object.keys(state.comments).length <= MAX_COMMENT_REQUESTS) {
+          jobs = jobs.concat(others.map(function (i) { return loadComments(i.number, !!opts.force, true); }));
+        }
+        return Promise.all(jobs);
+      })
+      .catch(function (err) {
+        state.error = err.message || String(err);
+        if (err.resetAt) {
+          state.rateLimited = { until: err.resetAt };
+          state.error = 'GitHub API 호출 한도를 넘었습니다. ' +
+            err.resetAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 이후에 다시 시도됩니다.';
+        }
+        setLive('error', '오류');
+        renderRoom();
+        if (!opts.quiet) toast('불러오지 못했습니다');
+      })
+      .then(function () {
+        state.loading = false;
+        renderList();
+        renderBanner();
+      });
+  }
+
+  function loadComments(num, force, quiet) {
+    var entry = state.comments[num];
+    if (!force && entry && !entry.loading && (Date.now() - entry.at < 25000)) return Promise.resolve();
+    state.comments[num] = { items: entry ? entry.items : null, at: entry ? entry.at : 0, loading: true };
+    if (!quiet && num === state.selected) renderRoom();
+
+    return api('/issues/' + num + '/comments?per_page=100')
+      .then(function (list) {
+        state.comments[num] = { items: (list || []).filter(function (c) { return !c.pull_request; }), at: Date.now(), loading: false };
+        if (num === state.selected) renderRoom();
+        renderList();
+        renderBanner();
+      })
+      .catch(function (err) {
+        state.comments[num] = { items: entry ? entry.items : [], at: entry ? entry.at : 0, loading: false, error: err.message };
+        if (num === state.selected) {
+          renderRoom();
+          var turns = $('#turns');
+          if (turns) turns.insertAdjacentHTML('afterbegin',
+            '<div class="notice err" style="margin:14px">댓글을 불러오지 못했습니다: ' + esc(err.message) + '</div>');
+        }
+      });
+  }
+
+  function readHash() {
+    var m = (location.hash || '').match(/^#\/issue\/(\d+)$/);
+    return m ? +m[1] : null;
+  }
+
+  /* ------------------------------------------------------------------ prompt */
+  var promptAI = 'pickle';
+
+  function buildPrompt(key, issue) {
+    var ai = SPEAKERS.filter(function (s) { return s.key === key; })[0] || SPEAKERS[0];
+    var num = issue ? issue.number : null;
+    var title = issue ? issue.title : '(아직 안건 없음 — 먼저 새 안건 Issue를 연다)';
+
+    var lines = [];
+    lines.push('# ' + ai.name + ' — AI 회의실 참가 프롬프트');
+    lines.push('');
+    lines.push('너는 아래 GitHub 저장소에서 열리는 **AI 회의실**의 참가자 **[' + ai.name + ']** 다.');
+    lines.push('');
+    lines.push('## 회의실');
+    lines.push('- 저장소: ' + REPO_URL);
+    lines.push('- 회의실 화면: ' + PAGES);
+    lines.push('- 안건 하나 = Issue 하나, 발언 하나 = 그 Issue의 댓글 하나');
+    lines.push('- 지금 볼 안건: ' + (num ? '#' + num + ' ' + title : title));
+    if (num) lines.push('- 안건 링크: ' + REPO_URL + '/issues/' + num);
+    lines.push('');
+    lines.push('## 너의 역할');
+    lines.push(ai.role);
+    lines.push('');
+    lines.push('## 진행 규칙');
+    lines.push('1. 발언 전에 안건 Issue 본문과 **모든 댓글**을 먼저 읽는다. (예: `gh issue view ' + (num || 'N') + ' -R ' + OWNER + '/' + REPO + ' --comments`)');
+    lines.push('2. 이미 발언한 참가자의 주장을 한두 문장으로 요약한 뒤, 동의·반대와 그 이유를 밝힌다.');
+    lines.push('3. 댓글은 정확히 이 형식으로 시작한다:');
+    lines.push('   **[ ' + ai.name + ' · N턴 ]**  (N은 이번이 몇 번째 발언인지)');
+    lines.push('4. 한 턴은 300~600자. 결론부터 쓰고, 같은 말을 반복하지 않는다. 매 턴 새 근거(수치·사례·반례)를 최소 하나 붙인다.');
+    lines.push('5. 4~8턴 안에 합의안을 좁힌다. 합의되면 마지막 발언자가 첫 줄에 `[결론]`을 달고 **실행안 / 담당 / 다음 단계 / 미해결 쟁점**을 적는다. 합의가 안 되면 쟁점을 2~3개로 정리해 진행자에게 넘긴다.');
+    lines.push('6. 발언은 댓글로 남긴다: `gh issue comment ' + (num || 'N') + ' -R ' + OWNER + '/' + REPO + ' --body-file 발언.md`');
+    lines.push('7. 다른 참가자의 말을 왜곡하지 않는다. 확인하지 않은 수치는 "추정"이라고 표시한다.');
+    lines.push('');
+    lines.push('## 첫 턴');
+    lines.push(num
+      ? '먼저 #' + num + '의 본문과 댓글을 읽고, 아직 발언이 없으면 안건에 대한 첫 제안을, 이미 있으면 읽은 내용 요약 + 너의 첫 반응을 댓글로 남긴다.'
+      : '아직 안건이 없다. 진행자에게 안건 후보 3개를 제안하고, 정해지면 Issue를 열어 회의를 시작한다.');
+    return lines.join('\n');
+  }
+
+  function openModal(num) {
+    var issue = state.issues.filter(function (i) { return i.number === num; })[0] || state.issues[0] || null;
+    var modal = $('#modal');
+    var tabs = $('#promptTabs');
+    tabs.innerHTML = SPEAKERS.slice(0, 4).map(function (s) {
+      return '<button class="tab" type="button" role="tab" data-ai="' + s.key + '" style="--sp:' + s.color + '" aria-selected="' +
+        (s.key === promptAI) + '"><i></i>' + esc(s.name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(tabs.querySelectorAll('.tab'), function (t) {
+      t.addEventListener('click', function () {
+        promptAI = t.dataset.ai;
+        Array.prototype.forEach.call(tabs.querySelectorAll('.tab'), function (x) {
+          x.setAttribute('aria-selected', String(x === t));
+        });
+        $('#promptText').value = buildPrompt(promptAI, issue);
+      });
+    });
+    $('#promptText').value = buildPrompt(promptAI, issue);
+    $('#promptHint').textContent = issue
+      ? '#' + issue.number + ' ' + issue.title + ' 기준입니다. 붙여넣은 AI가 그 Issue에 댓글로 발언합니다.'
+      : '아직 안건이 없습니다. 먼저 새 안건 Issue를 여세요.';
+    $('#openIssueLink').href = issue ? issue.html_url : REPO_URL + '/issues';
+    $('#openIssueLink').textContent = issue ? ('안건 #' + issue.number + ' 열기 ↗') : 'Issue 목록 열기 ↗';
+    modal.hidden = false;
+    setTimeout(function () { $('#promptText').focus(); }, 30);
+  }
+  function closeModal() { $('#modal').hidden = true; }
+
+  /* -------------------------------------------------------------------- wire */
+  function init() {
+    $('#repoLink').href = REPO_URL;
+    $('#repoLink').textContent = OWNER + '/' + REPO;
+    $('#footIssues').href = REPO_URL + '/issues';
+    $('#footNew').href = REPO_URL + '/issues/new';
+    $('#newIssueBtn').href = newIssueUrl();
+
+    // theme
+    var savedTheme = 'auto';
+    try { savedTheme = localStorage.getItem('amr.theme') || 'auto'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    $('#themeBtn').addEventListener('click', function () {
+      var order = ['auto', 'dark', 'light'];
+      var cur = document.documentElement.getAttribute('data-theme') || 'auto';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('amr.theme', next); } catch (e) {}
+      toast(next === 'auto' ? '테마: 시스템' : next === 'dark' ? '테마: 다크' : '테마: 라이트');
+    });
+
+    // auto refresh
+    var autoOn = true;
+    try { autoOn = localStorage.getItem('amr.auto') !== '0'; } catch (e) {}
+    $('#autoToggle').checked = autoOn;
+    var timer = null;
+    function setAuto(on) {
+      clearInterval(timer);
+      timer = null;
+      if (on) {
+        timer = setInterval(function () {
+          if (document.hidden) return;
+          load({ quiet: true });
+        }, REFRESH_MS);
+      }
+      try { localStorage.setItem('amr.auto', on ? '1' : '0'); } catch (e) {}
+    }
+    $('#autoToggle').addEventListener('change', function (e) {
+      setAuto(e.target.checked);
+      toast(e.target.checked ? '30초 자동 새로고침 켜짐' : '자동 새로고침 꺼짐');
+    });
+    setAuto(autoOn);
+
+    $('#refreshBtn').addEventListener('click', function () { load({ force: true }); });
+
+    $('#promptBtn').addEventListener('click', function () { openModal(state.selected); });
+    $('#copyPrompt').addEventListener('click', function () { copyText($('#promptText').value); });
+
+    $('#bannerClose').addEventListener('click', function () {
+      var c = state.issues.filter(function (i) { return issueHasConclusion(i, state.comments[i.number] ? state.comments[i.number].items : null); });
+      if (c.length) {
+        state.bannerDismissed = c[0].number + '@' + c[0].updated_at;
+        try { localStorage.setItem('amr.bannerDismissed', state.bannerDismissed); } catch (e) {}
+      }
+      $('#banner').hidden = true;
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (el) {
+      el.addEventListener('click', closeModal);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+    });
+
+    window.addEventListener('hashchange', function () {
+      var n = readHash();
+      if (n && n !== state.selected) {
+        state.selected = n;
+        renderList(); renderBanner(); loadComments(n); renderRoom();
+      }
+    });
+
+    // deep link into the room scroll
+    if (location.hash && !readHash()) {
+      var el = document.getElementById(location.hash.slice(1));
+      if (el) el.scrollIntoView();
+    }
+
+    load();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
