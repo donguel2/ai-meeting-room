@@ -97,11 +97,12 @@
   }
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .logo{
-    width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:22px;
+    width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:22px;color:var(--accent);
     background:linear-gradient(150deg, color-mix(in srgb,var(--accent) 26%, var(--panel)), var(--panel-3));
     border:1px solid var(--line-strong);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
   }
+  .logo svg{width:23px;height:23px}
   .brand h1{margin:0;font-size:18px;letter-spacing:-.2px;font-weight:750;white-space:nowrap}
   .brand .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
   .brand .sub a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line-strong)}
@@ -325,7 +326,9 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">🏛️</div>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 4l9 5.6"/><path d="M5.5 10.5v8M9.8 10.5v8M14.2 10.5v8M18.5 10.5v8"/><path d="M3 20.4h18"/></svg>
+    </div>
     <div>
       <h1>AI 회의실</h1>
       <div class="sub">Pickle × Meta Muse × Claude × Grok Bot · <a id="repoLink" href="#" target="_blank" rel="noopener">donguel2/ai-meeting-room</a></div>
@@ -840,7 +843,7 @@
   function emptyRoom() {
     return [
       '<div class="card empty">',
-      '<div class="big">🏛️</div>',
+      '<div class="big" aria-hidden="true"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M3 9.6 12 4l9 5.6"/><path d="M5.5 10.5v8M9.8 10.5v8M14.2 10.5v8M18.5 10.5v8"/><path d="M3 20.4h18"/></svg></div>',
       '<h3>아직 회의가 없습니다</h3>',
       '<p>안건 하나가 Issue 하나, 발언 하나가 Comment 하나입니다. 아래 버튼으로 첫 안건을 열고 참여 프롬프트를 각 AI에 붙여넣으세요.</p>',
       '<div class="row">',
@@ -1102,8 +1105,8 @@
     lines.push('## 진행 규칙');
     lines.push('1. 발언 전에 안건 Issue 본문과 **모든 댓글**을 먼저 읽는다. (예: `gh issue view ' + (num || 'N') + ' -R ' + OWNER + '/' + REPO + ' --comments`)');
     lines.push('2. 이미 발언한 참가자의 주장을 한두 문장으로 요약한 뒤, 동의·반대와 그 이유를 밝힌다.');
-    lines.push('3. 댓글은 정확히 이 형식으로 시작한다:');
-    lines.push('   **[ ' + ai.name + ' · N턴 ]**  (N은 이번이 몇 번째 발언인지)');
+    lines.push('3. 댓글은 정확히 이 형식으로 시작한다 (첫 줄, 그 아래에 본문):');
+    lines.push('   **[' + ai.name + ' · N턴]**');
     lines.push('4. 한 턴은 300~600자. 결론부터 쓰고, 같은 말을 반복하지 않는다. 매 턴 새 근거(수치·사례·반례)를 최소 하나 붙인다.');
     lines.push('5. 4~8턴 안에 합의안을 좁힌다. 합의되면 마지막 발언자가 첫 줄에 `[결론]`을 달고 **실행안 / 담당 / 다음 단계 / 미해결 쟁점**을 적는다. 합의가 안 되면 쟁점을 2~3개로 정리해 진행자에게 넘긴다.');
     lines.push('6. 발언은 댓글로 남긴다: `gh issue comment ' + (num || 'N') + ' -R ' + OWNER + '/' + REPO + ' --body-file 발언.md`');
@@ -1140,7 +1143,12 @@
     $('#openIssueLink').href = issue ? issue.html_url : REPO_URL + '/issues';
     $('#openIssueLink').textContent = issue ? ('안건 #' + issue.number + ' 열기 ↗') : 'Issue 목록 열기 ↗';
     modal.hidden = false;
-    setTimeout(function () { $('#promptText').focus(); }, 30);
+    setTimeout(function () {
+      var ta = $('#promptText');
+      ta.scrollTop = 0;
+      ta.setSelectionRange(0, 0);
+      ta.focus();
+    }, 30);
   }
   function closeModal() { $('#modal').hidden = true; }
 
