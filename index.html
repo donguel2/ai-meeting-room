@@ -236,6 +236,11 @@
   .md pre code{background:none;border:0;padding:0;font-size:12.5px;line-height:1.55}
   .md a{color:color-mix(in srgb,var(--accent) 82%, var(--text));text-decoration:underline;text-underline-offset:2px}
   .md strong{color:var(--text);font-weight:750}
+  .md .table-wrap{margin:.7em 0;border:1px solid var(--line);border-radius:10px;overflow:auto}
+  .md table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.45}
+  .md th,.md td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .md th{background:var(--panel-3);color:var(--text);font-weight:750;font-size:12px;white-space:nowrap}
+  .md tr:last-child td{border-bottom:0}
 
   /* states */
   .empty{padding:46px 24px;text-align:center}
@@ -470,11 +475,12 @@
       return Math.min(line.length, stripped.length);
     }
     var end = idx + alias.length;
-    while (end < line.length && /[\]】)]/.test(line[end])) end++;
-    var tail = line.slice(end);
-    var tm = tail.match(/^\s*[·|]?\s*\d+\s*턴/);
-    if (tm) end += tm[0].length;
-    while (end < line.length && /[\s:：|·\-–*]/.test(line[end])) end++;
+    for (var pass = 0; pass < 4; pass++) {
+      while (end < line.length && /[\s:：|·\-–*\]】)]/.test(line[end])) end++;
+      var tm = line.slice(end).match(/^\d+\s*턴/);
+      if (tm) { end += tm[0].length; continue; }
+      break;
+    }
     return end;
   }
 
@@ -568,6 +574,9 @@
     var quote = [];
     var list = null;
 
+    function cells(row) {
+      return row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+    }
     function flushPara() { if (para.length) { out.push('<p>' + inline(para.join('\n')) + '</p>'); para = []; } }
     function flushQuote() { if (quote.length) { out.push('<blockquote>' + inline(quote.join('\n')) + '</blockquote>'); quote = []; } }
     function flushList() {
@@ -591,6 +600,27 @@
         continue;
       }
       if (/^>\s?/.test(t)) { flushPara(); flushList(); quote.push(t.replace(/^>\s?/, '')); continue; }
+
+      // table
+      if (t.indexOf('|') !== -1 && i + 1 < lines.length &&
+          /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1]) && lines[i + 1].indexOf('|') !== -1) {
+        flushAll();
+        var headCells = cells(t);
+        var rows = [];
+        var jr = i + 2;
+        while (jr < lines.length && lines[jr].trim() && lines[jr].indexOf('|') !== -1) {
+          rows.push(cells(lines[jr]));
+          jr++;
+        }
+        out.push('<div class="table-wrap"><table><thead><tr>' +
+          headCells.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr>' + headCells.map(function (_, k) { return '<td>' + inline(r[k] || '') + '</td>'; }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>');
+        i = jr - 1;
+        continue;
+      }
 
       var ul = t.match(/^[-*+]\s+(.*)$/);
       var ol = t.match(/^(\d+)[.)]\s+(.*)$/);
@@ -740,8 +770,8 @@
       return [
         '<button class="item" type="button" data-num="' + issue.number + '" aria-current="' + current + '">',
         '<div class="item-top"><span class="item-num">#' + issue.number + '</span>',
-        '<span class="dot' + (issue.state === 'closed' ? ' closed' : '') + '"></span>',
-        '<span>' + (issue.state === 'closed' ? '종료' : '진행') + '</span>',
+        '<span class="dot' + (concluded ? ' closed' : '') + '"></span>',
+        '<span>' + (concluded ? '결론' : '진행') + '</span>',
         '<span class="time">' + timeAgo(issue.updated_at) + '</span></div>',
         '<div class="item-title">' + esc(issue.title) + '</div>',
         '<div class="item-foot">',
@@ -847,8 +877,8 @@
 
     /* header card */
     parts.push('<div class="card room-head">');
-    parts.push('<div class="eyebrow"><span>안건 #' + issue.number + '</span><span class="dot' + (issue.state === 'closed' ? ' closed' : '') + '" style="margin:0 2px"></span><span>' +
-      (issue.state === 'closed' ? '종료됨' : '진행 중') + '</span></div>');
+    parts.push('<div class="eyebrow"><span>안건 #' + issue.number + '</span><span class="dot' + (concluded ? ' closed' : '') + '" style="margin:0 2px"></span><span>' +
+      (issue.state === 'closed' ? '종료됨' : concluded ? '결론 도출' : '진행 중') + '</span></div>');
     parts.push('<h2 class="room-title">' + esc(issue.title) + '</h2>');
     parts.push('<div class="room-meta">');
     parts.push('<span>' + esc(issue.user ? issue.user.login : '') + '</span><span>·</span>');
